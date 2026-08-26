@@ -76,9 +76,3 @@ dsm-conecta/
 * **Iteração 5 (Sem 12-14)**: Telas do aplicativo (Flutter) e painel administrativo.
 * **Iteração 6 (Sem 15-16)**: Ensaio de carga final, liberação dos dados abertos e ação social.
 
-## Documentos auxiliares
-
-[DSM_Conecta_Rubrica_de_Avaliacao_1.pdf](https://github.com/user-attachments/files/31490316/DSM_Conecta_Rubrica_de_Avaliacao_1.pdf)
-
-[DSM_Conecta_Documento_de_Visao_e_Requisitos_1.pdf](https://github.com/user-attachments/files/31490323/DSM_Conecta_Documento_de_Visao_e_Requisitos_1.pdf)
-
