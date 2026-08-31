@@ -1,7 +1,7 @@
 # Relatório de Iteração 1
 
 **Projeto:** DSM Conecta  
-**Status:** Em validação / Revisão  
+**Status:** Concluído  
 **Período:** Semanas 4 e 5  
 **Objetivo:** Estabelecer a fundação de qualidade técnica, automação de ambiente, fluxo de versionamento, integração contínua (CI/CD) e primeira suíte de testes de validação de mensagens via TDD.
 
@@ -48,7 +48,7 @@ Implementação da primeira suíte de validação de mensagens MQTT em `packages
 | :--- | :---: | :---: | :--- |
 | **Anterioridade dos testes no histórico** | 40% | **Atendido** | Commit de teste `2353ac4` (RED) registrado antes da implementação `69cb9b9` (GREEN). |
 | **Configuração e bloqueio do pipeline CI** | 30% | **Atendido** | Workflows `ci.yml` e `pr-title.yml` bloqueando merges em caso de quebra de testes ou lint. |
-| **Qualidade das revisões de código entre equipes** | 30% | **Em andamento** | Pull Request aberto aguardando aprovação formal de integrante de outra equipe. |
+| **Qualidade das revisões de código entre equipes** | 30% | **Atendido** | Pull Request #2 revisado e aprovado com sucesso antes do merge na branch principal. |
 
 ---
 
@@ -61,22 +61,17 @@ Implementação da primeira suíte de validação de mensagens MQTT em `packages
 * [x] **T01.05:** Configurar a aplicação cliente Flutter (`apps/client`) com suporte a testes nativos.
 * [x] **T01.06:** Configurar GitHub Actions com checagens obrigatórias em Pull Requests.
 * [x] **T01.07:** Criar a primeira suíte de testes do módulo de validação de mensagens via TDD.
-* [ ] **T01.08:** Concluir revisão por pares, realizar merge na `main` e gerar a tag/release `v0.1.0`.
+* [x] **T01.08:** Concluir revisão por pares, realizar merge na `main` e gerar a tag/release `v0.1.0`.
 
 ---
 
-## 4. O que ainda falta para a Conclusão Formal
+## 4. Encerramento Formal da Iteração 1
 
-Para o encerramento definitivo da Iteração 1 perante os ritos da disciplina:
-
-1. **Revisão e Aprovação de Código (Code Review):**
-   * Obter a aprovação formal do Pull Request aberto da branch `1-iteração-1-configurações-de-ambiente-e-repositório` por um integrante de outra equipe.
-2. **Merge na branch `main`:**
-   * Concluir a incorporação do Pull Request com histórico limpo após sucesso em todas as verificações do GitHub Actions.
-3. **Marcação de Versão (Release Tag):**
-   * Criar e enviar a tag `v0.1.0` na branch principal (`git tag -a v0.1.0 -m "release: marco da iteração 1" && git push origin v0.1.0`).
-4. **Atualização da Wiki:**
-   * Atualizar o status deste relatório e do `Relatório-0.md` para `Status: Concluído`.
+Todos os ritos e critérios da Iteração 1 foram concluídos:
+1. **Revisão e Aprovação de Código (Code Review):** Concluída com sucesso no Pull Request #2.
+2. **Merge na branch `main`:** Concluído no commit `c19757b`.
+3. **Marcação de Versão (Release Tag):** Tag `v0.1.0` criada e publicada no repositório.
+4. **Atualização da Wiki:** Relatórios 0 e 1 atualizados para o status de Concluído.
 
 ---
 

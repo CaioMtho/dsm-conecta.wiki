@@ -1,7 +1,7 @@
 # Relatório de Iteração 0
 
 **Projeto:** DSM Conecta
-**Status:** Em elaboração
+**Status:** Concluído
 **Período:** Semanas 1 a 3
 **Objetivo:** Estabelecer requisitos, arquitetura, contratos de interface e ambiente de desenvolvimento.
 
