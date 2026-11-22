@@ -83,11 +83,15 @@ dsm-conecta/
 
 * **Iteração 0 (Semanas 1-3) - Concluída**: Arquitetura, contratos de dados, ambiente de desenvolvimento (`docker-compose`, `Makefile`) e repositório.
 * **Iteração 1 (Semanas 4-5) - Concluída**: Pipeline CI/CD operante, fluxos de revisão (PRs protegidos), release `v0.1.0` e primeira suíte TDD do validador de telemetria (`packages/schemas`).
-* **Iteração 2 (Semanas 6-7) - Em Andamento / Avançada**: 
+* **Iteração 2 (Semanas 6-7) - Concluída**:
   * Broker Mosquitto com autenticação, ACLs estritas e WebSockets operante local e em VM OCI.
   * Conformidade com LGPD implementada no cliente Flutter: `ConsentDialog`, `PrivacyNotifier`, `TelemetryGatekeeper`, geração anônima de `session_id` UUID v4 e tela de configurações `SettingsScreen` (RF12).
-  * Despacho de telemetria de navegação e telas via MQTT com detecção de plataforma e ícone de status de conexão (`MqttStatusIcon`).
-* **Iteração 3 (Semanas 8-9) - Planejada**: Serviço de ingestão assíncrono com deduplicação, modelagem da base de série temporal no TimescaleDB e ensaio de carga sintética.
+  * Despacho de telemetria de navegação, sensores do dispositivo com consentimento granular e buffer offline persistente (Hive).
+  * Nó sensor simulado (`apps/simulator`) com QoS 1 e LWT + suíte de conformidade e integração MQTT (`make verify-mqtt`).
+* **Iteração 3 (Semanas 8-9) - Em Andamento**:
+  * Hypertable `telemetry_events` modelada no TimescaleDB com chunks de 7 dias, índices compostos, compressão (14 dias) e retenção (90 dias) integrada na `main` (`#21` / PR `#30`).
+  * Serviço assíncrono de ingestão MQTT (`apps/ingestor`) com validação estrita UUID/UTC, logs estruturados JSON e pool `asyncpg` implementado em revisão (`#22` / PR `#33`), acompanhado da automação de testes de integração no CI (`#31` / PR `#32`).
+  * Próximas entregas: concorrência/deduplicação/backpressure (`#23`), carga sintética de 1 milhão de registros com benchmark comparativo (`#24`) e consolidação da suíte/cobertura TDD (`#25`).
 * **Iteração 4 (Semanas 10-11) - Planejada**: API FastAPI estruturada (endpoints de conteúdo e métricas), canal WebSocket e motor de análise em tempo real com janelas deslizantes.
 * **Iteração 5 (Semanas 12-14) - Planejada**: Telas públicas completas no Flutter multiplataforma e Painel Administrativo.
 * **Iteração 6 (Semanas 15-16) - Planejada**: Ensaio de carga final, publicação do painel de métricas públicas e dados abertos, devolutiva da ação social de divulgação.
