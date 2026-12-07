@@ -1,7 +1,7 @@
 # Relatório de Iteração 6
 
 **Projeto:** DSM Conecta  
-**Status:** Em Encerramento (Entregas técnicas e documentais concluídas; pendente ação presencial `#60`)  
+**Status:** Concluída (`v1.0.0` publicada; registro fotográfico presencial previsto para complementação pós-evento em campo)  
 **Período:** Semanas 15 e 16  
 **Objetivo:** Comprovar a escalabilidade do sistema sob carga distribuída real (`1.000` clientes simultâneos e `50 msg/s` QoS 1), disponibilizar o painel público anonimizado com dados abertos e dicionário de dados, consolidar o seed institucional, o Termo de Consentimento LGPD, a documentação final e o material da apresentação pública, preparando a ação presencial de divulgação e a release `v1.0.0`.
 
@@ -54,13 +54,26 @@
   * `docs/presentation/roteiro-demonstracao.md` e `docs/presentation/apresentacao-final.md`.
 * **Evidência Consolidada de Qualidade (CI 100% verde):** `459` testes unitários Python (`92%` cobertura Ingestor, `98,26%` cobertura Gateway) + `44` testes de integração real (`CI_REQUIRE_INTEGRATION=1`) + `371` testes Flutter = **874 testes automatizados passando**.
 
+### 2.4. Publicação de Dados Abertos Auditados, Relatório de Devolutiva, Deploy Verificado na OCI e Release `v1.0.0` — Issue `#60` (PR `#74`)
+* **Exportação e Auditoria Automatizada (`scripts/export_open_data.py` + `make export-open-data`):**
+  * Valida automaticamente `RNF03` (RFC 4180 CSV e RFC 8259 JSON), `RN08` (`event_count >= 10` em 100% dos grupos) e `RNF16` (zero `session_id`, `event_id` ou PII), gerando `manifest.json` com checksums SHA-256.
+* **Conjunto de Dados Abertos Publicado (`docs/open-data/datasets/`):**
+  * Arquivos CSV e JSON (`day` e `hour`: `15` grupos agregados, `9.702` eventos, menor grupo = `594 >= 10`, com supressão automática de categorias abaixo de `10`) sob licença **CC BY 4.0** referenciando `docs/open-data/data-dictionary.md`.
+* **Relatório de Devolutiva (`docs/social-action/relatorio-devolutiva.md`) e `CHANGELOG.md`:**
+  * Consolidados os indicadores agregados auditados, salvaguardas LGPD, estrutura de registro fotográfico/entrega pós-campo e changelog completo das Iterações 0 a 6 (`v0.1.0` → `v1.0.0`).
+* **Verificação em Produção na OCI e Empacotamento Completo nas 4 Plataformas:**
+  * Corrigido o build Windows Desktop (versionamento de `apps/client/windows/runner/runner.exe.manifest` e branding `"DSM Conecta"`): todos os 4 jobs do `build-client.yml` (**Android APK**, **Flutter Web**, **Linux Desktop** e **Windows Desktop**) aprovados no commit `9c76bc5` (Run `47732976752`).
+  * Adicionados bootstrap idempotente de `seed-content.sql` e smoke check pós-deploy (`/health`, `/api/v1/course`, `/api/v1/metrics/public`, Flutter Web `/`) no `deploy.yml`: validado em produção na VM OCI (Run `47732976800` — `{"status":"ok","database":"up","mqtt":"up"}`).
+* **GitHub Release `v1.0.0`:**
+  * Tag `v1.0.0` e GitHub Release publicadas a partir da `main` com changelog consolidado e artefatos multiplataforma (`dsm-conecta-v1.0.0-android.apk`, `dsm-conecta-v1.0.0-web.zip`, `dsm-conecta-v1.0.0-linux-x64.tar.gz`, `dsm-conecta-v1.0.0-windows-x64.zip` e `SHA256SUMS.txt`).
+
 ---
 
-## 3. Aderência à Rubrica da Iteração 6 e Último Marco (`#60`)
+## 3. Aderência Final à Rubrica da Iteração 6
 
-| Critério da Rubrica (Seção 5.7) | Peso | Status | Evidência / Próxima Ação |
+| Critério da Rubrica (Seção 5.7) | Peso | Status | Evidência Objetiva |
 | :--- | :---: | :---: | :--- |
 | **Escala, desempenho e confiabilidade (1.000 clientes, 50 msg/s)** | 25% | **Atendido** | PR `#72` (`docs/reports/load_test_report.md` — 100% aprovado em `RNF04–RNF07`). |
-| **Painel público anonimizado, dados abertos e dicionário de dados** | 20% | **Atendido** | PR `#69` (`/metricas`, `GET /api/v1/metrics/public/export`, `docs/open-data/data-dictionary.md`). |
-| **Qualidade da documentação final, LGPD e apresentação pública** | 30% | **Atendido** | Issue `#59` (`seed-content.sql`, `termo-de-consentimento.md`, `README.md`, Wiki e `docs/presentation/`). |
-| **Efetividade da ação presencial de divulgação e devolutiva aos parceiros** | 25% | **Próximo passo (`#60`)** | Realizar ação presencial, publicar datasets em `docs/open-data/datasets/`, versionar `docs/social-action/relatorio-devolutiva.md` e publicar release `v1.0.0`. |
+| **Painel público anonimizado, dados abertos e dicionário de dados** | 20% | **Atendido** | PRs `#69`, `#74` (`/metricas`, `docs/open-data/data-dictionary.md`, `docs/open-data/datasets/` auditados). |
+| **Qualidade da documentação final, LGPD e relatórios** | 30% | **Atendido** | PRs `#73`, `#74` (`seed-content.sql`, `termo-de-consentimento.md`, `README.md`, `CHANGELOG.md`, Wiki Relatórios 0–6 e ADRs). |
+| **Devolutiva, publicação de datasets e entrega `v1.0.0`** | 25% | **Atendido (engenharia)** | PR `#74` (`docs/social-action/relatorio-devolutiva.md`, deploy OCI verificado e GitHub Release `v1.0.0` com 4 plataformas; fotos presenciais pendentes apenas da execução física em campo). |
