@@ -1,97 +1,74 @@
 ## 1. Visão Geral do Projeto
 
-* O **DSM Conecta** é um aplicativo multiplataforma projetado para divulgar o curso de Desenvolvimento de Software Multiplataforma da FATEC Zona Sul.
-* O produto inclui o aplicativo cliente voltado ao público visitante, um painel analítico administrativo destinado à coordenação e um painel público de métricas agregadas.
-* O sistema conta com uma infraestrutura integrada para coletar e analisar dados em tempo real, permitindo avaliar objetivamente o alcance e o interesse gerado pelas ações de divulgação.
+* O **DSM Conecta** é uma plataforma multiplataforma (Android, Web e Desktop) projetada para divulgar o curso superior público e gratuito de **Desenvolvimento de Software Multiplataforma (DSM)** da **FATEC Zona Sul (Dom Paulo Evaristo Arns)**.
+* O produto reúne:
+  1. **Aplicativo do visitante** (catálogo institucional offline-first, quiz vocacional, check-in por QR/geolocalização, envio de dúvidas e autoatendimento LGPD);
+  2. **Painel analítico e editorial administrativo** destinado à coordenação e editores (métricas em tempo real `< 3s`, detecção de anomalias, workflow `editor` → `coordenador` — `RN07`, gestão de dúvidas e usuários);
+  3. **Painel público de métricas agregadas e dados abertos** (`/metricas`, exportação CSV/JSON CC BY 4.0 com *k*-anonimato >= 10 — `RN08`).
 
-## 2. Arquitetura Técnica e Estrutura de Arquivos
+## 2. Arquitetura Técnica (4 Camadas) e Estrutura Final do Monorepo
 
-A solução utiliza uma arquitetura distribuída e orientada a eventos (*event-driven*), organizada em um monorepo com quatro camadas principais: borda (clientes e sensores), transporte (mensageria), processamento (ingestão e API) e persistência (banco de dados).
-
-A estrutura de arquivos do projeto reflete essa divisão arquitetural:
+A solução utiliza arquitetura distribuída orientada a eventos (*event-driven*) dividida em **4 camadas**:
+1. **Borda:** Aplicativo Flutter multiplataforma (Android, Web, Linux/Windows Desktop) + Nó sensor simulado e gerador de carga (`apps/simulator`).
+2. **Transporte:** Proxy reverso **Nginx** (HTTPS/TLS DuckDNS + Let's Encrypt, SPA Flutter Web `/`, proxy REST `/api`, WebSocket `/api/v1/ws/*` e MQTT-over-WS `/mqtt`) + Broker **Eclipse Mosquitto 2** (autenticação individual, ACLs por tópico, QoS 1 e Shared Subscriptions).
+3. **Processamento:** **API Gateway FastAPI** (`apps/gateway`: JWT + RBAC, OpenAPI 3 `/docs`, motor de análise em tempo real e anomalias) + **Ingestor Assíncrono** (`apps/ingestor`: validação Pydantic, cache LRU+TTL, contrapressão `asyncio.Queue` e micro-batching).
+4. **Persistência:** **TimescaleDB / PostgreSQL 16** (hypertable `telemetry_events` com chunks de 7 dias, compressão após 14 dias e retenção de 90 dias; agregações contínuas `telemetry_hourly` e `telemetry_daily` com retenção de 5 anos; 12 tabelas relacionais).
 
 ```text
 dsm-conecta/
-├── .github/
-│   └── workflows/
-│       ├── ci.yml              # CI/CD integrado para Python (Ruff, Pytest) e Flutter (Analyze, Test)
-│       ├── deploy.yml          # Deploy contínuo na VM OCI via SSH/Docker Compose e GHCR
-│       └── pr-title.yml        # Validação semântica de PRs (Conventional Commits)
+├── .github/workflows/
+│   ├── build-client.yml              # Empacotamento Android APK, Web, Linux e Windows Desktop
+│   ├── ci.yml                        # CI integrado: Ruff, Pytest (cov >= 70% Ingestor/Gateway), Integração real e Flutter
+│   ├── deploy.yml                    # Deploy contínuo OCI (GHCR + Flutter Web + scripts SQL idempotentes)
+│   └── pr-title.yml                  # Validação semântica de PRs (Conventional Commits)
 ├── apps/
-│   ├── client/                 # Aplicativo multiplataforma em Flutter (Mobile, Web, Desktop)
-│   │   ├── lib/
-│   │   │   ├── core/privacy/   # Gestão de consentimento LGPD e persistência local
-│   │   │   ├── core/session/   # Identificador anônimo de sessão UUID v4
-│   │   │   ├── core/telemetry/ # Gatekeeper de telemetria e despacho de eventos
-│   │   │   └── features/       # Diálogo LGPD, SettingsScreen e telas do produto
-│   │   ├── pubspec.yaml
-│   │   └── test/
-│   ├── gateway/                # Interface de Programação (API REST/WebSocket em FastAPI)
-│   │   ├── src/
-│   │   ├── pyproject.toml
-│   │   └── tests/
-│   ├── ingestor/               # Serviço Python assíncrono de ingestão de dados MQTT
-│   │   ├── src/
-│   │   ├── pyproject.toml
-│   │   └── tests/
-│   └── simulator/              # Nó sensor simulado e gerador de carga (Python)
-│       ├── src/
-│       ├── pyproject.toml
-│       └── tests/
-├── packages/
-│   └── schemas/                # Modelos de dados e contratos de mensagens compartilhados (Pydantic)
-│       ├── src/
-│       │   └── schemas/events.py
-│       ├── pyproject.toml
-│       └── tests/
+│   ├── client/                       # Flutter (Android, Web, Desktop) + Design System Ds* + Offline Hive + LGPD + RNF19
+│   ├── gateway/                      # FastAPI REST/WebSocket, JWT/RBAC, Analytics em tempo real e Dados Abertos
+│   ├── ingestor/                     # Ingestor assíncrono MQTT 5 ($share/ingestors), LRU+TTL e micro-batching
+│   └── simulator/                    # Nó sensor MQTT, verificador, benchmark 1M e ensaio de carga 1.000 clientes
+├── packages/schemas/                 # Contratos Pydantic compartilhados (TelemetryEvent)
 ├── deployments/
-│   ├── docker/                 # Imagens, scripts e configurações de infraestrutura
-│   │   ├── Dockerfile.gateway
-│   │   ├── Dockerfile.ingestor
-│   │   ├── entrypoint-broker.sh # Gerador dinâmico de senhas e hashes do Mosquitto
-│   │   ├── mosquitto.acl        # Controle de acesso estrito por tópico
-│   │   ├── mosquitto.conf       # Listeners TCP (1883) e WebSockets (9001)
-│   │   └── nginx.conf           # Proxy reverso HTTP e WebSocket /mqtt
-│   └── docker-compose.yml      # Orquestração local e produção (TimescaleDB, Mosquitto, Nginx, Apps)
-├── tests/
-│   └── test_broker_auth.py     # Testes de integração de autenticação e ACLs do broker
-├── docs/                       # Documentação técnica, especificações de design e planos
-├── AGENTS.md                   # Diretrizes técnicas (Conventional Commits, TDD >70%, uv, fvm)
-├── Makefile                    # Automação de comandos de ambiente, testes e linter
-├── pyproject.toml              # Definição do uv workspace
-└── README.md
+│   ├── docker/
+│   │   ├── init-timescaledb.sql      # Hypertable telemetry_events + compressão 14d + retenção 90d
+│   │   ├── init-aggregates.sql       # Continuous Aggregates telemetry_hourly e telemetry_daily (5 anos)
+│   │   ├── init-relational.sql       # 12 tabelas relacionais + índices + constraints
+│   │   ├── seed-content.sql          # Seed idempotente institucional DSM FATEC Zona Sul (make seed-content)
+│   │   ├── seed-dev.sql              # Seed mínimo dev + workflow RN07 (make seed-dev)
+│   │   ├── setup-tls-duckdns.sh      # Emissão e renovação automática TLS Let's Encrypt + DuckDNS
+│   │   └── nginx/                    # Templates HTTP/HTTPS + SPA Flutter Web + proxy API/WS/MQTT
+│   ├── docker-compose.yml            # Orquestração produção/OCI (~832 MiB de limite somado)
+│   └── docker-compose.dev.yml        # Sobreposição dev com hot-reload (Gateway + Ingestor)
+├── docs/
+│   ├── design-system.md              # Design System institucional e diretrizes WCAG 2.1 AA
+│   ├── open-data/data-dictionary.md  # Dicionário de Dados Abertos (CC BY 4.0, RN08, RNF16)
+│   ├── privacy/termo-de-consentimento.md # Termo de Consentimento e Política de Privacidade LGPD (RNF14)
+│   ├── benchmarks/                   # Relatório e gráficos do benchmark de 1M de registros
+│   ├── reports/                      # Relatórios de latência (Iteração 4) e carga 1.000 clientes (Iteração 6)
+│   └── presentation/                 # Roteiro de demonstração ao vivo e slides da apresentação final
+├── tests/                            # Testes de contrato, ACLs MQTT, schema, seeds, Nginx TLS e CI guards
+├── AGENTS.md / CONTRIBUTING.md / Makefile / README.md
 ```
 
 ## 3. Stack Tecnológica e Ferramentas
 
-* **Front-end / Cliente**: Desenvolvido em **Flutter** compilado a partir de uma única base de código para Android, Web e Desktop, utilizando **Riverpod** para gerenciamento de estado e **FVM** para controle de versão do SDK.
-* **Mensageria**: Broker **Eclipse Mosquitto 2** operando nas portas 1883 (TCP) e 9001 (WebSockets), integrado via proxy reverso **Nginx** na porta 80 (`/mqtt`). Autenticação e ACLs obrigatórias para todos os clientes.
-* **Processamento / Ingestão**: Serviço assíncrono em **Python** que assina tópicos sob `dsm/prod/#`, valida os esquemas com Pydantic, deduplica mensagens e persiste em banco de dados.
-* **Interface de Programação (API)**: **FastAPI** (Python 3.12+), com endpoints documentados em OpenAPI 3 e canal WebSocket para atualização de métricas em tempo real.
-* **Banco de Dados**: **TimescaleDB** (PostgreSQL 16) com suporte nativo a hiper-tabelas e séries temporais particionadas.
-* **DevOps, Nuvem e Qualidade**: Orquestração via **Docker Compose**. CI/CD via **GitHub Actions** com deploy contínuo em VM na **Oracle Cloud Infrastructure (OCI)** e imagens no **GHCR**. TDD validado via **pytest** e **flutter test** com cobertura acima de 70%.
+* **Cliente Multiplataforma:** **Flutter** (gerenciado via **FVM**), **Riverpod**, **GoRouter**, **Hive** (cache offline e buffer persistente) e Design System institucional (`Ds*`).
+* **Mensageria e Borda:** **Eclipse Mosquitto 2** (MQTT 5, TCP 1883, WebSocket 9001, autenticação + ACLs) e **Nginx** (HTTPS/TLS Let's Encrypt, SPA Web e proxy reverso).
+* **API e Processamento:** **FastAPI** (Python 3.12+, `asyncpg`, JWT + Argon2id, OpenAPI 3, WebSockets) e **Ingestor Assíncrono** (`aiomqtt`, Pydantic v2, cache LRU+TTL, micro-batching).
+* **Banco de Dados:** **TimescaleDB** (PostgreSQL 16) combinando séries temporais comprimidas, agregações contínuas e dados relacionais.
+* **DevOps e Qualidade:** **uv** Workspaces, **Docker Compose**, **GitHub Actions** (CI unitário, integração real com containers, builds multiplataforma e CD na **OCI**), **Ruff**, **Pytest** (`>= 70%` cobertura obrigatória) e **Flutter Test** (unitário, widget, acessibilidade e golden tests).
 
-## 4. Requisitos Cruciais e Regras de Negócio
+## 4. Indicadores Consolidados de Qualidade e Desempenho
 
-* **Desempenho e Escalabilidade**: O sistema deve manter resposta < 500ms para 95% das requisições e suportar até 1000 clientes com 50 mensagens/segundo.
-* **Testes Automatizados (TDD)**: Obrigatório que testes sejam escritos *antes* do código de produção (TDD Red-Green-Refactor), mantendo cobertura do backend superior a 70%.
-* **Segurança e Privacidade (LGPD)**: É estritamente proibida a coleta de telemetria sem o consentimento prévio do usuário (RN01, RNF14). A identificação ocorre unicamente por IDs de sessão aleatórios descartáveis (RN02, RNF15).
-* **Direito à Exclusão (RF12)**: O visitante pode revogar o consentimento a qualquer momento e excluir os dados da sessão localmente.
-* **Funcionalidades de Borda**: O aplicativo deve operar com dados locais na ausência de rede (RF08) e armazenar eventos para envio posterior (RNF11).
+* **Benchmark 1 Milhão de Registros (`#24` / PR `#42`):** Todas as consultas analíticas `< 2 s` (`Q1 p95 = 619,26 ms`, `Q2 p95 = 1.220,47 ms`, `Q3 p95 = 882,36 ms`) e **-39,1% de espaço em disco** frente à tabela plana (`RNF08`).
+* **Ensaio de Carga Distribuído (`#52` / PR `#72`):** `1.000` clientes MQTT simultâneos sustentando `50,00 msg/s` (QoS 1) por `180 s` (`9.000/9.000` mensagens persistidas), **0% de perda**, **0% de duplicatas** (`RNF07`), HTTP concorrente **`p95 = 23,31 ms`** (`0 / 15.566` erros — `RNF04`) e latência ponta a ponta MQTT → WebSocket **`p95 = 156,49 ms`** (`180/180` sondas — `RNF05`).
+* **Privacidade e Dados Abertos (`#56` / `#59`):** Conformidade LGPD publicada em `docs/privacy/termo-de-consentimento.md`, Dicionário de Dados em `docs/open-data/data-dictionary.md`, *k*-anonimato >= 10 (`RN08`) e exclusão de sessão `RF12`.
 
-## 5. Cronograma e Estado Atual das Iterações (16 semanas)
+## 5. Cronograma e Estado Final das Iterações (16 semanas)
 
-* **Iteração 0 (Semanas 1-3) - Concluída**: Arquitetura, contratos de dados, ambiente de desenvolvimento (`docker-compose`, `Makefile`) e repositório.
-* **Iteração 1 (Semanas 4-5) - Concluída**: Pipeline CI/CD operante, fluxos de revisão (PRs protegidos), release `v0.1.0` e primeira suíte TDD do validador de telemetria (`packages/schemas`).
-* **Iteração 2 (Semanas 6-7) - Concluída**:
-  * Broker Mosquitto com autenticação, ACLs estritas e WebSockets operante local e em VM OCI.
-  * Conformidade com LGPD implementada no cliente Flutter: `ConsentDialog`, `PrivacyNotifier`, `TelemetryGatekeeper`, geração anônima de `session_id` UUID v4 e tela de configurações `SettingsScreen` (RF12).
-  * Despacho de telemetria de navegação, sensores do dispositivo com consentimento granular e buffer offline persistente (Hive).
-  * Nó sensor simulado (`apps/simulator`) com QoS 1 e LWT + suíte de conformidade e integração MQTT (`make verify-mqtt`).
-* **Iteração 3 (Semanas 8-9) - Em Andamento**:
-  * Hypertable `telemetry_events` modelada no TimescaleDB com chunks de 7 dias, índices compostos, compressão (14 dias) e retenção (90 dias) integrada na `main` (`#21` / PR `#30`).
-  * Serviço assíncrono de ingestão MQTT (`apps/ingestor`) com validação estrita UUID/UTC, logs estruturados JSON e pool `asyncpg` implementado em revisão (`#22` / PR `#33`), acompanhado da automação de testes de integração no CI (`#31` / PR `#32`).
-  * Próximas entregas: concorrência/deduplicação/backpressure (`#23`), carga sintética de 1 milhão de registros com benchmark comparativo (`#24`) e consolidação da suíte/cobertura TDD (`#25`).
-* **Iteração 4 (Semanas 10-11) - Planejada**: API FastAPI estruturada (endpoints de conteúdo e métricas), canal WebSocket e motor de análise em tempo real com janelas deslizantes.
-* **Iteração 5 (Semanas 12-14) - Planejada**: Telas públicas completas no Flutter multiplataforma e Painel Administrativo.
-* **Iteração 6 (Semanas 15-16) - Planejada**: Ensaio de carga final, publicação do painel de métricas públicas e dados abertos, devolutiva da ação social de divulgação.
+* **[Iteração 0](Relatório-0) (Semanas 1–3) — Concluída:** Arquitetura, contratos de dados, ambiente base e repositório.
+* **[Iteração 1](Relatório-1) (Semanas 4–5) — Concluída:** Pipeline CI/CD, governança de PRs, release `v0.1.0` e suíte TDD inicial de validação (`packages/schemas`).
+* **[Iteração 2](Relatório-2) (Semanas 6–7) — Concluída:** Broker Mosquitto autenticado + ACLs + OCI deploy, LGPD (`ConsentDialog`, `TelemetryGatekeeper`, UUID v4), sensores granulares, buffer offline Hive, nó sensor simulado e conformidade MQTT.
+* **[Iteração 3](Relatório-3) (Semanas 8–9) — Concluída:** Hypertable TimescaleDB (`#21`), Ingestor assíncrono (`#22`), Shared Subscriptions + LRU/TTL + contrapressão/micro-batching (`#23`), benchmark de 1M de registros (`#24`) e testes/cobertura TDD (`#25`, `#31`).
+* **[Iteração 4](Relatório-4) (Semanas 10–11) — Concluída:** Schema relacional + agregações contínuas (`#34`), Gateway FastAPI + JWT/RBAC (`#35`), conteúdo público e CRUD/RN07 (`#36`), interações/quiz/check-in/LGPD (`#37`), motor de análise em tempo real (`#38`), WebSockets + exportação + benchmark (`#39`) e HTTPS/TLS DuckDNS + Let's Encrypt + gate de cobertura (`#40`).
+* **[Iteração 5](Relatório-5) (Semanas 12–14) — Concluída:** Design System institucional (`#20`), rede + cache offline + navegação (`#51`), telas públicas (`#53`), quiz/check-in/LGPD (`#54`), auth + dashboard tempo real (`#55`), gestão editorial RN07 (`#57`), empacotamento Android/Web/Desktop + deploy Web Nginx + acessibilidade RNF19 (`#58`) e harness dev/UI (`#61`).
+* **[Iteração 6](Relatório-6) (Semanas 15–16) — Em Encerramento:** Ensaio de carga 1.000 clientes (`#52`), painel público + dados abertos + dicionário de dados (`#56`), seed institucional + Termo LGPD + documentação final + apresentação (`#59`); pendente apenas a execução presencial da ação social, publicação dos datasets da ação, devolutiva aos parceiros e release `v1.0.0` (`#60`).
