@@ -50,6 +50,7 @@ De acordo com a **Rubrica de Avaliação por Iteração (Seção 5.5)**:
 ### 2.7. HTTPS/TLS (DuckDNS + Let's Encrypt) e Gate de Cobertura do Gateway — Issue `#40` (PR `#50`)
 * Templates Nginx HTTP/HTTPS (`deployments/docker/nginx/*.template`), script idempotente `deployments/docker/setup-tls-duckdns.sh` com renovação automática via `crontab` e validação `REQUIRE_HTTPS_ADMIN=true` (`RNF12`).
 * Gate obrigatório `--cov=apps/gateway/src --cov-fail-under=70` em `Makefile` e `.github/workflows/ci.yml`, protegido por `tests/test_ci_coverage_guard.py` e `tests/test_nginx_tls_config.py`.
+* **Cobertura consolidada medida (`apps/gateway/src`):** **98,26%** (3.382 statements, incluindo **100%** em `analytics/engine.py`, `repositories/content_repo.py`, `routers/public_content.py`, `routers/admin_content.py`, `routers/visitor_interactions.py`, `services/quiz_service.py`, `services/checkin_service.py` e `services/sessions_service.py`).
 
 ---
 

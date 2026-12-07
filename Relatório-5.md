@@ -48,6 +48,7 @@ De acordo com a **Rubrica de Avaliação por Iteração (Seção 5.6)**:
 * Workflow `.github/workflows/build-client.yml` compilando e publicando artefatos para **Android APK**, **Flutter Web**, **Linux Desktop** e **Windows Desktop** + alvos `make build-client-apk`, `make build-client-web` e `make build-client-linux`.
 * Deploy contínuo do bundle **Flutter Web** servido diretamente na raiz (`/`) do Nginx em produção (`.github/workflows/deploy.yml`).
 * Auditoria e testes automatizados de acessibilidade **WCAG 2.1 AA (`RNF19`)**: `Semantics`, foco por teclado, estados hover/pointer, alvos de toque `>= 48x48 dp` e suporte a `TextScaler` ampliado sem overflow.
+* **Suíte automatizada do cliente (`apps/client`):** **371 testes passando** (`fvm flutter test` + `fvm flutter analyze` limpo no CI), cobrindo unitários, widgets, acessibilidade e golden tests.
 
 ---
 

@@ -42,16 +42,17 @@
 | **RNF06** (Escala e throughput) | `1.000` clientes e `>= 50 msg/s` | **`1.000` clientes**, **`50,00 msg/s`** | **APROVADO** |
 | **RNF07** (Confiabilidade) | `0%` perda e `0%` duplicatas | **`9.000 / 9.000`**, **0% perda**, **0% duplicatas** | **APROVADO** |
 
-### 2.3. Seed Institucional, Termo LGPD, Documentação Final e Apresentação Pública — Issue `#59`
+### 2.3. Seed Institucional, Termo LGPD, Documentação Final e Apresentação Pública — Issue `#59` (PR `#73`)
 * **Seed Institucional Idempotente (`deployments/docker/seed-content.sql` + `make seed-content`):**
   * Popula com `status = 'publicado'` e UUIDs determinísticos todo o catálogo oficial do curso DSM FATEC Zona Sul: informações do curso (`RF01`), matriz curricular completa dos **6 semestres / 40 disciplinas** (`RF02`), 6 projetos de vitrine (`RF03`), 6 depoimentos de estudantes e egressos (`RF04`), 5 eventos/etapas do vestibular (`RF05`), 8 FAQs (`RF06`) e 8 questões / 32 alternativas do questionário vocacional com pesos rigorosamente balanceados (`40/40/40/40`) nos 4 perfis (`RF09`).
-  * Validado por testes unitários e de integração de idempotência em `tests/test_seed_content.py`.
+  * Incluído no SCP do `.github/workflows/deploy.yml` para aplicação segura na VM OCI e validado por testes unitários e de integração de idempotência em `tests/test_seed_content.py`.
 * **Termo de Consentimento e Política de Privacidade LGPD (`docs/privacy/termo-de-consentimento.md`):**
   * Alinhado ao `ConsentDialog` e `SettingsScreen` do Flutter, formalizando finalidade, `session_id` UUID v4 (`RNF15`, `RN02`), consentimento granular e revogável (`RN01`), consulta/exclusão (`RF12`), retenção `90 dias / 5 anos` (`RNF20`) e anonimização `RN08` (`>= 10`).
 * **Documentação Consolidada e Apresentação Pública:**
   * `README.md` atualizado com arquitetura de 4 camadas, execução local/OCI do zero, empacotamento Android/Web/Desktop e links diretos para OpenAPI `/docs`, Dicionário de Dados, Termo LGPD e relatórios.
-  * Wiki atualizada (`Home`, `Página Inicial`, `Relatório 3`, `Relatório 4`, `Relatório 5` e `Relatório 6`).
-  * `docs/presentation/roteiro-demonstracao.md` (5 etapas da demo ao vivo) e `docs/presentation/apresentacao-final.md` (slides finais).
+  * Wiki atualizada (`Home`, `Página Inicial` com ADRs e métricas exatas, `Relatório 3`, `Relatório 4`, `Relatório 5` e `Relatório 6`).
+  * `docs/presentation/roteiro-demonstracao.md` e `docs/presentation/apresentacao-final.md`.
+* **Evidência Consolidada de Qualidade (CI 100% verde):** `459` testes unitários Python (`92%` cobertura Ingestor, `98,26%` cobertura Gateway) + `44` testes de integração real (`CI_REQUIRE_INTEGRATION=1`) + `371` testes Flutter = **874 testes automatizados passando**.
 
 ---
 

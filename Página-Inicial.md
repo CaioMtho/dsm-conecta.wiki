@@ -59,11 +59,26 @@ dsm-conecta/
 
 ## 4. Indicadores Consolidados de Qualidade e Desempenho
 
+* **Cobertura e Suíte de Testes Automatizados (874 testes verdes no CI):**
+  * **Backend Python (unitários):** `459` testes passando (`apps/ingestor/src`: **92% de cobertura**; `apps/gateway/src`: **98,26% de cobertura**, superando o mínimo de 70% do `RNF17`).
+  * **Integração Real (`CI_REQUIRE_INTEGRATION=1`):** `44` testes passando contra containers reais de TimescaleDB, Mosquitto, Gateway e Nginx.
+  * **Cliente Multiplataforma Flutter (`apps/client`):** `371` testes passando (unitários, widget, acessibilidade WCAG 2.1 AA `RNF19` e golden tests).
 * **Benchmark 1 Milhão de Registros (`#24` / PR `#42`):** Todas as consultas analíticas `< 2 s` (`Q1 p95 = 619,26 ms`, `Q2 p95 = 1.220,47 ms`, `Q3 p95 = 882,36 ms`) e **-39,1% de espaço em disco** frente à tabela plana (`RNF08`).
 * **Ensaio de Carga Distribuído (`#52` / PR `#72`):** `1.000` clientes MQTT simultâneos sustentando `50,00 msg/s` (QoS 1) por `180 s` (`9.000/9.000` mensagens persistidas), **0% de perda**, **0% de duplicatas** (`RNF07`), HTTP concorrente **`p95 = 23,31 ms`** (`0 / 15.566` erros — `RNF04`) e latência ponta a ponta MQTT → WebSocket **`p95 = 156,49 ms`** (`180/180` sondas — `RNF05`).
 * **Privacidade e Dados Abertos (`#56` / `#59`):** Conformidade LGPD publicada em `docs/privacy/termo-de-consentimento.md`, Dicionário de Dados em `docs/open-data/data-dictionary.md`, *k*-anonimato >= 10 (`RN08`) e exclusão de sessão `RF12`.
 
-## 5. Cronograma e Estado Final das Iterações (16 semanas)
+## 5. Registro de Decisões Técnicas (ADRs)
+
+| Decisão | Contexto / Problema | Solução Adotada | Evidência |
+| :--- | :--- | :--- | :--- |
+| **ADR-01: Compressão TimescaleDB em 14 dias** | Container `db` limitado a 256 MiB de RAM na VM OCI. | Chunks de 7 dias com compressão colunar após **14 dias** (mantendo 2 chunks recentes quentes) e retenção de 90 dias (`RNF20`). | PR `#30`, `docs/benchmarks/relatorio_benchmark_iteracao3.md` (`-39,1%` disco). |
+| **ADR-02: Shared Subscriptions + LRU/TTL + Micro-Batching** | Escala horizontal do ingestor sem duplicação nem saturação do banco (`RNF07`, `RNF09`). | MQTT 5 `$share/ingestors/dsm/prod/#`, cache LRU+TTL (`20.000`), fila finita `asyncio.Queue` (`5.000`), micro-lotes (`100` / `0,1 s`) e `ON CONFLICT DO NOTHING`. | PR `#71`, `apps/ingestor/tests/`. |
+| **ADR-03: Tuning de Descritores e Conexões para 1.000 Clientes** | Baseline atingiu teto `nofile = 1024` no Mosquitto e `worker_connections 1024` no Nginx. | `ulimits.nofile` (`8192/16384`), `max_connections 2048` no Mosquitto, `worker_connections 4096` no Nginx e remoção de `log_type information`. | PR `#72`, `docs/reports/load_test_report.md` (`0%` perda, `832 MiB` total). |
+| **ADR-04: Privacidade by-Design e *k*-Anonimato >= 10 (`RN08`)** | Impedir reidentificação no painel público e dados abertos (`RNF15`, `RNF16`). | `session_id` UUID v4 descartável, ausência de `session_id`/`event_id` nas continuous aggregates, `HAVING SUM(event_count) >= 10` em SQL e `suppressed_below_threshold` no WebSocket público. | PRs `#41`, `#69`, `docs/open-data/data-dictionary.md`, `docs/privacy/termo-de-consentimento.md`. |
+| **ADR-05: Segurança Administrativa e TLS na OCI (`RNF12`)** | Proteger credenciais, RBAC (`RN07`) e tráfego administrativo sem custo de CA paga. | Argon2id + JWT (`HS256`), DuckDNS + Let's Encrypt via container efêmero `certbot`, cabeçalho `X-Forwarded-Proto: https` obrigatório quando `REQUIRE_HTTPS_ADMIN=true`. | PRs `#43`, `#50`, `deployments/docker/setup-tls-duckdns.sh`. |
+| **ADR-06: Offline-First e Base Única Flutter (`RF08`, `RNF01`, `RNF11`)** | Garantir uso sem rede em feiras/escolas e paridade entre Android, Web e Desktop. | Cache de conteúdo e buffer de telemetria em Hive, Design System centralizado (`Ds*`), acessibilidade WCAG 2.1 AA (`RNF19`) e SPA Web servido pelo Nginx. | PRs `#16`, `#63`, `#64`, `#70`. |
+
+## 6. Cronograma e Estado Final das Iterações (16 semanas)
 
 * **[Iteração 0](Relatório-0) (Semanas 1–3) — Concluída:** Arquitetura, contratos de dados, ambiente base e repositório.
 * **[Iteração 1](Relatório-1) (Semanas 4–5) — Concluída:** Pipeline CI/CD, governança de PRs, release `v0.1.0` e suíte TDD inicial de validação (`packages/schemas`).

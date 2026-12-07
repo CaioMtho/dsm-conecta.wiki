@@ -40,6 +40,7 @@ De acordo com a **Rubrica de Avaliação por Iteração (Seção 5.4)**:
 
 ### 2.5. Cobertura TDD e Testes de Integração do Ingestor — Issue `#25` (PR `#44`)
 * Consolidação da suíte unitária e de integração real (Mosquitto + TimescaleDB) do `apps/ingestor` e ativação do gate `--cov=apps/ingestor --cov-fail-under=70` no `Makefile` e no CI.
+* **Cobertura consolidada medida (`apps/ingestor/src`):** **92%** (736 statements, com `100%` em `processor.py`, `repository.py` e `logging_config.py`, e `97%` em `dedup_cache.py`).
 
 ### 2.6. Concorrência, Deduplicação LRU+TTL, Backpressure e Micro-Batching — Issue `#23` (PR `#71`)
 * Assinatura compartilhada MQTT 5 (`$share/ingestors/dsm/prod/#`), cache LRU+TTL em memória (`INGESTOR_DEDUP_CACHE_MAX_SIZE=20000`), fila finita de contrapressão (`asyncio.Queue`, `INGESTOR_QUEUE_MAX_SIZE=5000`) e persistência assíncrona em micro-lotes (`INGESTOR_BATCH_SIZE=100`, flush `0,1 s`), garantindo 0% de duplicatas e 0% de perda mesmo sob escala horizontal.
